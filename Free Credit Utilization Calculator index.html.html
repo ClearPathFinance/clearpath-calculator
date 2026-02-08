@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Credit Utilization Calculator (Better)</title>
+  <style>
+    :root{
+      --bg:#0b0f17;
+      --panel:#121a27;
+      --panel2:#0f1623;
+      --text:#eaf0ff;
+      --muted:#9fb0d0;
+      --line:#22304a;
+      --good:#30d158;
+      --mid:#ffd60a;
+      --bad:#ff453a;
+      --btn:#1f6feb;
+      --btn2:#24324d;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+      font-synthesis-weight: none;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; padding:24px;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1000px 700px at 20% 0%, #15203a 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    h1{ margin:0 0 6px; font-size: 28px; letter-spacing:.2px;}
+    .sub{ margin:0 0 18px; color:var(--muted); }
+    .wrap{ max-width: 980px; margin:0 auto; }
+    .grid{
+      display:grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap:16px;
+    }
+    @media (max-width: 900px){
+      .grid{ grid-template-columns:1fr; }
+    }
+    .card{
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel2) 100%);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    .row{ display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+    label{ display:block; font-size:12px; color:var(--muted); margin:0 0 6px; }
+    input, select{
+      width: 180px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border:1px solid var(--line);
+      background:#0b1220;
+      color:var(--text);
+      outline:none;
+    }
+    input::placeholder{ color:#6f83ad; }
+    .btn{
+      padding: 10px 12px;
+      border-radius: 12px;
+      border:1px solid var(--line);
+      background: var(--btn);
+      color:white;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn.secondary{ background: var(--btn2); }
+    .btn.danger{ background: #3a1520; border-color:#5a2230; }
+    .btn:active{ transform: translateY(1px); }
+
+    .kpi{
+      display:flex; gap:12px; flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .k{
+      flex:1;
+      min-width: 220px;
+      background:#0b1220;
+      border:1px solid var(--line);
+      border-radius: 14px;
+      padding:12px;
+    }
+    .k .t{ color:var(--muted); font-size:12px; }
+    .k .v{ font-size:18px; margin-top:4px; font-weight:700; }
+    .bar{
+      height: 10px;
+      border-radius: 999px;
+      background:#0a1020;
+      border:1px solid var(--line);
+      overflow:hidden;
+      margin-top:10px;
+    }
+    .fill{ height:100%; width:0%; background: var(--good); }
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      margin-top:10px;
+      overflow:hidden;
+      border-radius: 14px;
+      border:1px solid var(--line);
+    }
+    th, td{
+      text-align:left;
+      padding: 10px;
+      border-bottom:1px solid rgba(34,48,74,.65);
+      font-size: 13px;
+    }
+    th{ color:var(--muted); font-weight:600; background:#0b1220; }
+    tr:last-child td{ border-bottom:none; }
+    .pill{
+      display:inline-block;
+      padding: 4px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      font-size:12px;
+      color:var(--muted);
+      background: rgba(255,255,255,.03);
+      white-space:nowrap;
+    }
+    .pill.good{ color: #b9ffd0; border-color: rgba(48,209,88,.35); background: rgba(48,209,88,.08); }
+    .pill.mid{ color: #fff2b3; border-color: rgba(255,214,10,.35); background: rgba(255,214,10,.08); }
+    .pill.bad{ color: #ffd0cc; border-color: rgba(255,69,58,.35); background: rgba(255,69,58,.08); }
+
+    .tiny{ color:var(--muted); font-size:12px; }
+    .split{ display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center; }
+
+    .rangeWrap{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:center;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background:#0b1220;
+      margin-top: 10px;
+    }
+    input[type="range"]{ width: 260px; }
+    .mono{ font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Credit Utilization Calculator</h1>
+  <p class="sub">Add each card’s <b>limit</b> and <b>reported balance</b> (statement balance). Set a goal like 9% and it’ll tell you the exact payment needed.</p>
+
+  <div class="grid">
+    <!-- Left: Cards -->
+    <div class="card">
+      <div class="split">
+        <h2 style="margin:0; font-size:18px;">Cards</h2>
+        <div class="row" style="margin:0;">
+          <button class="btn secondary" id="exportBtn">Export</button>
+          <button class="btn secondary" id="importBtn">Import</button>
+          <button class="btn danger" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px;">
+        <div>
+          <label>Card name</label>
+          <input id="name" placeholder="Chase Freedom" />
+        </div>
+        <div>
+          <label>Limit ($)</label>
+          <input id="limit" type="number" min="0" step="0.01" placeholder="1000" />
+        </div>
+        <div>
+          <label>Reported balance ($)</label>
+          <input id="balance" type="number" min="0" step="0.01" placeholder="300" />
+        </div>
+        <button class="btn" id="addBtn">Add card</button>
+      </div>
+
+      <div class="tiny" style="margin-top:10px;">
+        Tip: if you pay <b>before the statement date</b>, the “reported balance” can be lower (even if you pay in full by the due date).
+      </div>
+
+      <table id="table" style="display:none;">
+        <thead>
+          <tr>
+            <th>Card</th>
+            <th>Limit</th>
+            <th>Reported</th>
+            <th>Util</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- Right: Summary -->
+    <div class="card">
+      <h2 style="margin:0 0 10px; font-size:18px;">Summary</h2>
+
+      <div class="kpi">
+        <div class="k">
+          <div class="t">Total limit</div>
+          <div class="v mono" id="totLimit">$0</div>
+        </div>
+        <div class="k">
+          <div class="t">Total reported balance</div>
+          <div class="v mono" id="totBal">$0</div>
+        </div>
+        <div class="k">
+          <div class="t">Overall utilization</div>
+          <div class="v mono" id="totUtil">—</div>
+          <div class="bar"><div class="fill" id="utilFill"></div></div>
+          <div class="tiny" id="utilNote" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <div class="rangeWrap">
+        <div>
+          <div class="tiny">Goal utilization</div>
+          <div class="mono" style="font-weight:800; font-size:18px;"><span id="goalVal">9</span>%</div>
+        </div>
+        <input id="goal" type="range" min="0" max="30" step="1" value="9" />
+        <div class="pill" id="goalLabel">Optimization (0–9%)</div>
+      </div>
+
+      <div class="kpi" style="margin-top:12px;">
+        <div class="k">
+          <div class="t">Payment needed to hit goal</div>
+          <div class="v mono" id="payNeeded">$0</div>
+          <div class="tiny">This assumes your limits stay the same and you’re lowering the <b>reported</b> balances.</div>
+        </div>
+        <div class="k">
+          <div class="t">If one card is high</div>
+          <div class="v" id="worstCard">—</div>
+          <div class="tiny">A single maxed card can hurt even if overall looks “okay”.</div>
+        </div>
+      </div>
+
+      <div class="tiny" style="margin-top:12px;">
+        <b>Quick ranges:</b> 0–9% (best) • 10–29% (okay) • 30%+ (can drag) • 90%+ (big red flag)
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const STORAGE_KEY = "cu_calc_cards_v2";
+
+  const state = {
+    cards: loadCards()
+  };
+
+  function loadCards(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch{
+      return [];
+    }
+  }
+
+  function saveCards(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.cards));
+  }
+
+  function money(n){
+    return n.toLocaleString(undefined, { style:"currency", currency:"USD" });
+  }
+
+  function pct(n){
+    return (n * 100).toFixed(1) + "%";
+  }
+
+  function toNum(v){
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function cardUtil(balance, limit){
+    if (limit <= 0) return null;
+    return balance / limit;
+  }
+
+  function overall(cards){
+    const totalLimit = cards.reduce((s,c)=> s + c.limit, 0);
+    const totalBal   = cards.reduce((s,c)=> s + c.balance, 0);
+    const util = totalLimit > 0 ? totalBal/totalLimit : null;
+    return { totalLimit, totalBal, util };
+  }
+
+  function utilPill(u){
+    if (u === null) return { text:"Add limits > $0", cls:"pill" };
+    if (u < 0.10) return { text:"Strong (0–9%)", cls:"pill good" };
+    if (u < 0.30) return { text:"Okay (10–29%)", cls:"pill mid" };
+    if (u < 0.50) return { text:"Caution (30–49%)", cls:"pill mid" };
+    return { text:"High (50%+)", cls:"pill bad" };
+  }
+
+  function cardStatus(u){
+    if (u === null) return { text:"—", cls:"pill" };
+    if (u >= 0.90) return { text:"Red flag (90%+)", cls:"pill bad" };
+    if (u >= 0.30) return { text:"High (30%+)", cls:"pill mid" };
+    if (u >= 0.10) return { text:"Okay", cls:"pill mid" };
+    return { text:"Strong", cls:"pill good" };
+  }
+
+  function goalLabel(goalPct){
+    if (goalPct <= 9) return "Optimization (0–9%)";
+    if (goalPct <= 29) return "Common advice (10–29%)";
+    return "Loose goal (30% max)";
+  }
+
+  function paymentNeededForGoal(totalLimit, totalBal, goalPct){
+    if (totalLimit <= 0) return 0;
+    const goalBal = (goalPct/100) * totalLimit;
+    const needed = Math.max(0, totalBal - goalBal);
+    // round to cents
+    return Math.round(needed * 100) / 100;
+  }
+
+  function render(){
+    saveCards();
+
+    const { totalLimit, totalBal, util } = overall(state.cards);
+
+    $("totLimit").textContent = money(totalLimit);
+    $("totBal").textContent = money(totalBal);
+
+    if (util === null){
+      $("totUtil").textContent = "—";
+      $("utilFill").style.width = "0%";
+      $("utilFill").style.background = "var(--good)";
+      $("utilNote").textContent = "Add at least one card with a limit to calculate utilization.";
+    }else{
+      $("totUtil").textContent = pct(util);
+      const width = Math.min(100, util * 100);
+      $("utilFill").style.width = width + "%";
+      $("utilFill").style.background = util >= 0.30 ? "var(--bad)" : (util >= 0.10 ? "var(--mid)" : "var(--good)");
+
+      const pill = utilPill(util);
+      $("utilNote").innerHTML = `<span class="${pill.cls}">${pill.text}</span>`;
+    }
+
+    const goalPct = toNum($("goal").value);
+    $("goalVal").textContent = goalPct.toFixed(0);
+    $("goalLabel").textContent = goalLabel(goalPct);
+
+    const pay = paymentNeededForGoal(totalLimit, totalBal, goalPct);
+    $("payNeeded").textContent = money(pay);
+
+    // Table
+    const table = $("table");
+    const tbody = $("tbody");
+    tbody.innerHTML = "";
+
+    if (state.cards.length === 0){
+      table.style.display = "none";
+      $("worstCard").textContent = "—";
+      return;
+    }
+    table.style.display = "";
+
+    // find worst
+    let worst = null;
+    for (const c of state.cards){
+      const u = cardUtil(c.balance, c.limit);
+      if (u === null) continue;
+      if (!worst || u > worst.u) worst = { name: c.name, u };
+    }
+    $("worstCard").textContent = worst ? `${worst.name} — ${pct(worst.u)}` : "—";
+
+    state.cards.forEach((c, i) => {
+      const u = cardUtil(c.balance, c.limit);
+      const uText = (u === null) ? "—" : pct(u);
+      const st = cardStatus(u);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${escapeHtml(c.name)}</td>
+        <td class="mono">${money(c.limit)}</td>
+        <td class="mono">${money(c.balance)}</td>
+        <td class="mono"><b>${uText}</b></td>
+        <td><span class="${st.cls}">${st.text}</span></td>
+        <td><button class="btn secondary" data-del="${i}">Remove</button></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[s]));
+  }
+
+  // Events
+  $("addBtn").addEventListener("click", () => {
+    const name = $("name").value.trim() || `Card ${state.cards.length + 1}`;
+    const limit = toNum($("limit").value);
+    const balance = toNum($("balance").value);
+
+    if (limit < 0 || balance < 0){
+      alert("Please enter non-negative numbers.");
+      return;
+    }
+
+    state.cards.push({ name, limit, balance });
+    $("name").value = "";
+    $("limit").value = "";
+    $("balance").value = "";
+    render();
+  });
+
+  $("tbody").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-del]");
+    if (!btn) return;
+    const idx = Number(btn.getAttribute("data-del"));
+    state.cards.splice(idx, 1);
+    render();
+  });
+
+  $("goal").addEventListener("input", render);
+
+  $("clearBtn").addEventListener("click", () => {
+    if (!confirm("Clear all cards?")) return;
+    state.cards = [];
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+  });
+
+  $("exportBtn").addEventListener("click", async () => {
+    const data = JSON.stringify({ cards: state.cards }, null, 2);
+    try{
+      await navigator.clipboard.writeText(data);
+      alert("Copied JSON to clipboard ✅");
+    }catch{
+      prompt("Copy this JSON:", data);
+    }
+  });
+
+  $("importBtn").addEventListener("click", () => {
+    const raw = prompt("Paste exported JSON here:");
+    if (!raw) return;
+    try{
+      const obj = JSON.parse(raw);
+      if (!obj.cards || !Array.isArray(obj.cards)) throw new Error("Invalid format");
+      state.cards = obj.cards.map(c => ({
+        name: String(c.name ?? "Card"),
+        limit: toNum(c.limit),
+        balance: toNum(c.balance)
+      }));
+      render();
+      alert("Imported ✅");
+    }catch{
+      alert("Couldn’t import. Make sure you pasted the exported JSON.");
+    }
+  });
+
+  // init
+  render();
+</script>
+</body>
+</html>
+
+
